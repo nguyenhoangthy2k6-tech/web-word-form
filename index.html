@@ -77,6 +77,7 @@ button:disabled{opacity:.45;cursor:default}
 details{margin-top:10px}summary{cursor:pointer;color:var(--blue);font-size:14px}
 .empty{color:var(--mute)}
 [hidden]{display:none!important}
+.student .tabs,.student #teach,.student .bar label{display:none!important}
 .tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
 .tabs button{border:0;background:none;border-radius:10px 10px 0 0;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1.5px}
 .tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
@@ -159,6 +160,9 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px;margin-top:8px}
 <script src="auto.js"></script>
 <script>
 {
+/* Mở bằng link của giáo viên (?d=… hoặc ?de=…) → chế độ học sinh: ẩn phần soạn đề, chọn nguồn và nút sửa giải thích */
+const STUDENT=(()=>{try{const q=new URLSearchParams(location.search);return q.has("d")||q.has("de")}catch(e){return false}})();
+if(STUDENT)document.documentElement.classList.add("student");
 const TYPE={n:"Danh từ (noun)",adj:"Tính từ (adjective)",adv:"Trạng từ (adverb)",v:"Động từ (verb)"};
 const TYPE_S={n:"n",adj:"adj",adv:"adv",v:"v"};
 const LEVEL=["","Cơ bản","Trung bình","Nâng cao"];
@@ -176,7 +180,7 @@ let set=[],idx=0,res=[],hinted=false;
 const showType=q=>!!q.t&&!q.custom;
 function whyHTML(q){
   const x=q.x||{},rows=[["Từ loại",x.tl],["Bổ nghĩa & nghĩa cụm",x.bn],["Đuôi s/es/ed/ing",x.du],["Ghi chú",x.note]].filter(r=>r[1]);
-  return `<div class="why"><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${q.auto?`<p class="auto" style="margin:6px 0 0">${q.edited?"Giáo viên đã chỉnh sửa":"Giải thích tự động"}</p>`:""}</div>`;
+  return `<div class="why"><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${q.auto&&!STUDENT?`<p class="auto" style="margin:6px 0 0">${q.edited?"Giáo viên đã chỉnh sửa":"Giải thích tự động"}</p>`:""}</div>`;
 }
 /* ---------- Sửa giải thích trực tiếp (câu của đề giáo viên) ---------- */
 const ED_FIELDS=[["vi","Nghĩa tiếng Việt của cụm (tự ghép vào mục Bổ nghĩa)"],["tl","Từ loại"],["bn","Bổ nghĩa & nghĩa cụm"],["du","Đuôi s/es/ed/ing"],["note","Ghi chú"]];
@@ -205,7 +209,7 @@ function start(list){
 }
 function newSet(){
   const lv=+$("lv").value,tp=$("tp").value,ct=+$("ct").value,src=$("src").value;
-  store.set("wf-opts",{lv,tp,ct,src});
+  if(!STUDENT)store.set("wf-opts",{lv,tp,ct,src});
   if(src==="teacher"){
     const {qs}=WordFormAuto.parseDeck(deckText());
     if(!qs.length){set=[];progress();$("main").innerHTML=`<div class="sheet"><p class="empty">Chưa có đề của giáo viên. Mở thẻ “Giáo viên soạn đề” để nhập câu hỏi.</p></div>`;return}
@@ -261,8 +265,8 @@ function check(skip){
     ${ok?"":`<p class="ans">${norm(val)?`Bạn viết: <s>${esc(val)}</s> · `:""}Đáp án: <strong>${esc(q.a[0])}</strong>${alt}</p>`}
     <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}${showType(q)?`<span class="tag">${TYPE_S[q.t]}</span>`:""} ${esc(q.m||"")}</p>
     <div id="whywrap"></div></div>`;
-  const showWhy=()=>{$("whywrap").innerHTML=whyHTML(q)+(q.custom?`<button type="button" class="sm" id="editwhy">Sửa giải thích</button>`:"");
-    if(q.custom)$("editwhy").onclick=()=>openEditor($("whywrap"),q,showWhy)};
+  const showWhy=()=>{$("whywrap").innerHTML=whyHTML(q)+(q.custom&&!STUDENT?`<button type="button" class="sm" id="editwhy">Sửa giải thích</button>`:"");
+    if(q.custom&&!STUDENT)$("editwhy").onclick=()=>openEditor($("whywrap"),q,showWhy)};
   showWhy();
   progress();
   $("chk").focus();
@@ -279,7 +283,7 @@ function summary(){
     <h2>Kết quả bài làm</h2>
     <div class="score">${ok}/${set.length}</div>
     <p>${msg} <span class="tag">${pct}%</span> <span class="tag">Kỷ lục: ${Math.max(best,pct)}%</span></p>
-    <div class="acts">${wrong.length?`<button id="redo" class="pri" type="button">Làm lại ${wrong.length} câu sai</button>`:""}<button id="again" type="button">Bài mới</button></div>
+    <div class="acts">${wrong.length?`<button id="redo" class="pri" type="button">Làm lại ${wrong.length} câu sai</button>`:""}<button id="again" type="button">${STUDENT?"Làm lại từ đầu":"Bài mới"}</button></div>
     <ol class="list">${set.map((q,i)=>{const r=res[i];return `<li class="${r.ok?"":"no"}">
       <div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
       <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} ${showType(q)?` · ${TYPE_S[q.t]}`:""}${q.m?` · ${esc(q.m)}`:""}</div>
@@ -410,6 +414,8 @@ function sound(kind){
 paintSnd();
 $("snd").onclick=()=>{soundOn=!soundOn;store.set("wf-sound",soundOn);paintSnd();if(soundOn)sound("ok")};
 $("new").onclick=newSet;
+if(STUDENT){$("new").textContent="Làm lại từ đầu";$("teach").hidden=true;$("practice").hidden=false;
+  document.querySelector(".lead").textContent="Bài tập do giáo viên giao. Điền dạng đúng của từ trong ngoặc vào chỗ trống; sau mỗi câu bạn sẽ thấy đáp án và lời giải thích."}
 (async()=>{
   try{
     const qp=new URLSearchParams(location.search);
