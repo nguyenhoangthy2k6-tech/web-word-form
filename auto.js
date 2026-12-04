@@ -13,7 +13,7 @@
     link: "feel feels felt look looks looked seem seems seemed become becomes became get gets got remain remains remained sound sounds sounded taste tastes tasted smell smells smelt smelled stay stays stayed keep keeps kept appear appears appeared grow grows grew turn turns turned".split(" "),
     deg: "very so too quite extremely really rather fairly pretty more most less least how highly incredibly".split(" "),
     modal: "can could will would shall should may might must to don't doesn't didn't won't can't cannot couldn't shouldn't let's please".split(" "),
-    prep: "of in on at for with about by from without into through during before after against among between than like as".split(" "),
+    prep: "of in on at for with about by from without into through during before after against among between than as".split(" "),
     have: "have has had haven't hasn't hadn't 've".split(" ")
   };
   const ADJ_LY = new Set("friendly unfriendly lovely lonely likely unlikely ugly silly early daily weekly monthly yearly costly elderly lively deadly orderly curly holy oily hilly jolly cowardly manly motherly fatherly brotherly sisterly neighbourly neighborly timely untimely chilly wobbly smelly bubbly prickly".split(" "));
@@ -21,8 +21,10 @@
   const FUNC = new Set([].concat(SETS.prep, SETS.be, SETS.modal, SETS.have, "and but or because so when while that which who where if".split(" ")));
   const PRON = new Set("me you him her it us them myself yourself himself herself itself ourselves themselves i he she we they".split(" "));
   const GER = new Set("enjoy enjoys enjoyed avoid avoids avoided finish finishes finished mind minds minded keep keeps kept suggest suggests suggested practise practice practised practiced consider considered imagine miss missed deny denied risk stop stopped love loves loved like likes liked hate hates hated prefer preferred start started begin began continue continued quit spend spent".split(" "));
+  const IRR_PL = { children: "child", people: "person", men: "man", women: "woman", feet: "foot", teeth: "tooth", mice: "mouse", geese: "goose" };
   const SUBJ = new Set("i you he she it we they".split(" "));
-  const looksAdj = w => /(ful|less|ous|ive|able|ible|al|ic|ish)$/.test(w) && w.length > 4;
+  const NOUN_LOOKALIKE = new Set("festival animal hospital capital signal metal journal rival arrival proposal approval survival individual criminal total interval original material principal canal crystal pedal sandal scandal ritual manual mammal terminal vessel olive relative native detective representative objective motive executive alternative public music logic traffic topic clinic magic republic picnic".split(" "));
+  const looksAdj = w => /(ful|less|ous|ive|able|ible|al|ic|ish)$/.test(w) && w.length > 4 && !NOUN_LOOKALIKE.has(w);
   const NOT_NOUN_ER = new Set("over under never ever whether either neither rather other another together".split(" "));
 
   const NOUN_SUF = [
@@ -74,6 +76,16 @@
 
     const [stem, infl] = stripInfl(last);
     const bare = last.replace(/^(re|un|over|under|mis|out)/, "");
+    if (!t && IRR_PL[last]) { t = "n"; form = "số nhiều bất quy tắc"; }
+    if (!t && infl === "s") {
+      // động từ thêm -s đứng ngay sau chủ ngữ: He/She/It, tên riêng, hoặc cụm danh từ ngắn bắt đầu bằng từ hạn định
+      const bws = (before.split(/[,;:]|\b(?:and|but|because|so|when|while|if|who|which|that)\b/i).pop().trim().match(/[A-Za-z']+/g)) || [];
+      const lwb = bws.map(x => x.toLowerCase());
+      const npSubj = lwb.length >= 2 && lwb.length <= 4 && (SETS.det.includes(lwb[0])) && !SETS.det.includes(prev) && !looksAdj(prev)
+        && lwb.every(x => !SETS.be.includes(x) && !SETS.have.includes(x) && !SETS.modal.includes(x) && !SETS.prep.includes(x) && !/ed$/.test(x));
+      const nameSubj = bws.length === 1 && /^[A-Z]/.test(bws[0]) && !SETS.det.includes(lwb[0]) && !/^(I|The|A|An|This|That|There|It)$/.test(bws[0]);
+      if (/^(he|she|it)$/.test(prev) || npSubj || nameSubj) { t = "v"; form = "hiện tại đơn, ngôi thứ ba số ít"; }
+    }
     if (!t && (IRREG.has(last) || IRREG.has(bare))) {
       t = "v"; form = SETS.be.includes(prev) ? "bị động: be + V3 (bất quy tắc)" : SETS.have.includes(prev) || SETS.have.includes(prev2) ? "V3 sau “have/has/had” (bất quy tắc)" : "quá khứ / phân từ II (bất quy tắc)";
     }
@@ -124,6 +136,7 @@
       else if (next === "of" || SETS.prep.includes(prev) || looksAdj(prev)) t = "n";
       else if (SETS.det.includes(prev)) t = next && !FUNC.has(next) ? "adj" : "n";
       else if (SETS.have.includes(prev)) t = "v";
+      else if (infl === "s") { t = "n"; form = "số nhiều"; }
     }
     if (t === "n" && infl === "s" && !form) form = "số nhiều";
 
@@ -164,6 +177,7 @@
       if (SETS.modal.includes(prev)) return prev === "to" ? `Sau “to” cần động từ nguyên mẫu.` : `Sau ${P} cần động từ nguyên mẫu.`;
       if (/danh động từ/.test(form)) return SETS.prep.includes(prev) ? `Sau giới từ ${P}, động từ phải ở dạng V-ing.` : `Sau động từ ${P}, động từ theo sau ở dạng V-ing.`;
       if (SUBJ.has(prev)) return `Đứng sau chủ ngữ ${P}, làm động từ chính của câu.`;
+      if (/hiện tại đơn/.test(form)) return `Đứng ngay sau chủ ngữ, làm động từ chính của câu.`;
       if (SETS.be.includes(prev)) return /bị động/.test(form) ? `Sau ${P} cần phân từ II (V3) để tạo câu bị động.` : `Sau ${P} động từ ở dạng ${form || "phân từ"}.`;
       return `Vị trí này cần một động từ làm vị ngữ của câu.`;
     }
@@ -237,27 +251,93 @@
     return { target, phrase: phrase.join(" ").replace(/\s+/g, " ").trim() };
   }
 
+  // ---- lập luận số ít / số nhiều ----
+  const AUX_PAIR = { are: "is", were: "was", have: "has", do: "does", "don't": "doesn't", "aren't": "isn't", "weren't": "wasn't", "haven't": "hasn't" };
+  const AUX_SG = Object.fromEntries(Object.entries(AUX_PAIR).map(([a, b]) => [b, a]));
+  const MODALS = new Set("can could will would shall should may might must won't can't cannot couldn't shouldn't mustn't".split(" "));
+  const FREQ = new Set("always usually often sometimes never rarely seldom also still just already even only generally normally".split(" "));
+  const TIME_NOW = /\b(every (day|week|month|year|morning|evening|night|weekend)|usually|always|often|sometimes|never|on (mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|weekends)|nowadays|these days)\b/i;
+  const TIME_PAST = /\b(yesterday|last (night|week|month|year|summer|winter|weekend|time)|\d+ (days?|weeks?|months?|years?) ago|ago|in (1[0-9]{3}|20[0-9]{2})|when (i|he|she|we|they) (was|were))\b/i;
+  const PLURAL_PRON = new Set("we they you i".split(" "));
+  const ord = w => W(w || "").replace(/[^a-z']/g, "");
+
+  // từ đầu tiên sau cụm danh từ (bỏ qua cụm giới từ ngắn như “of the Internet”)
+  function verbAfterNoun(aw) {
+    let k = 0;
+    if (aw[0] && SETS.prep.includes(ord(aw[0]))) {
+      k = 1;
+      while (k < aw.length && (SETS.det.includes(ord(aw[k])) || /^(\d+|one|two|three|four|five|six|seven|eight|nine|ten)$/.test(ord(aw[k])) || looksAdj(ord(aw[k])))) k++;
+      k++;
+    }
+    return aw[k] ? aw[k].replace(/[.,!?;:]+$/, "") : "";
+  }
+  // động từ cho biết chủ ngữ số ít hay số nhiều?
+  function verbNumber(v) {
+    const w = ord(v);
+    if (!w || MODALS.has(w) || /ed$/.test(w) || IRREG.has(w) || /^(had|did|could|would)$/.test(w)) return null;
+    if (AUX_PAIR[w]) return { n: "pl", v, other: AUX_PAIR[w], aux: true };
+    if (AUX_SG[w]) return { n: "sg", v, other: AUX_SG[w], aux: true };
+    if (w === "am" || FUNC.has(w) || SETS.det.includes(w) || PRON.has(w) || /ly$/.test(w)) return null;
+    if (/[^s]s$/.test(w) && w.length > 3) return { n: "sg", v, other: w.replace(/ies$/, "y").replace(/(sh|ch|x|z|ss|o)es$/, "$1").replace(/s$/, ""), aux: false };
+    return { n: "pl", v, other: /(sh|ch|x|z|s|o)$/.test(w) ? w + "es" : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s", aux: false };
+  }
+  function subjectOf(bw) {
+    const words = bw.slice();
+    while (words.length && FREQ.has(ord(words[words.length - 1]))) words.pop();
+    return words.join(" ");
+  }
+
   function suffixReason(r, ans, before, after) {
     if (r.du) return r.du;
     const last = r.last, P = `“${r.prev}”`;
-    const sx = () => (spell ? "Thêm -es" : "Thêm -s");
-    const spell = /ies$/.test(last) ? " (tận cùng phụ âm + y → đổi y thành i rồi thêm -es)" : /(ss|sh|ch|x|z|o)es$/.test(last) ? " (tận cùng s/sh/ch/x/z/o → thêm -es)" : "";
+    const { bw, aw } = around(before, after);
+    const spellNote = /ies$/.test(last) ? " Chính tả: tận cùng phụ âm + y → đổi y thành i rồi thêm -es." : /(ss|sh|ch|x|z|o)es$/.test(last) ? " Chính tả: tận cùng s/sh/ch/x/z/o → thêm -es." : "";
+    const sx = spellNote.includes("-es") ? "-es" : "-s";
+    const whole = before + " " + after;
+
     if (/(er|ier)$/.test(last) && /so sánh hơn/.test(r.form)) return `Thêm -er vì có “than” → dạng so sánh hơn của tính từ ngắn${/ier$/.test(last) ? " (đổi y → i)" : ""}.`;
     if (/(est|iest)$/.test(last) && /so sánh nhất/.test(r.form)) return `Thêm -est vì có “the” → dạng so sánh nhất của tính từ ngắn.`;
     if (r.t === "adv" && /(ed|ing)ly$/.test(last)) return `Có ${/edly$/.test(last) ? "-ed" : "-ing"} vì trạng từ được tạo từ tính từ “${last.slice(0, -2)}”, rồi thêm -ly.`;
-    if (r.t === "n" && r.infl === "s") {
-      const ofCue = /\b(thousands|hundreds|millions|lots|a lot|one|some|many|most|all|none|each|both) of\s*$/i.exec(before);
-      if (ofCue) return `${sx()}${spell} vì sau “${ofCue[0].trim()}” danh từ đếm được phải ở số nhiều.`;
-      if (PLURAL_CUE.includes(r.prev)) return `${sx()}${spell} vì sau ${P} danh từ đếm được dùng ở số nhiều.`;
-      return `${sx()}${spell} vì danh từ đếm được này dùng ở số nhiều (xem động từ/ngữ cảnh đi kèm).`;
+
+    if (r.t === "n") {
+      const plural = r.infl === "s" || !!IRR_PL[last];
+      const pre = [];
+      for (let k = bw.length - 1; k >= 0 && (SETS.det.includes(ord(bw[k])) || looksAdj(ord(bw[k])) || SETS.deg.includes(ord(bw[k]))); k--) pre.unshift(bw[k]);
+      const isSubject = bw.length === pre.length;               // cụm danh từ đứng đầu mệnh đề
+      const ofCue = /\b(thousands|hundreds|millions|lots|a lot|one|some|many|most|all|none|each|both|several|few) of(?: (?:the|my|your|his|her|our|their|these|those))?(?: (?:most \w+|\w+est|best|worst))?\s*$/i.exec(before);
+      const det = ord(pre[0] || r.prev);
+      const reasons = [];
+      if (ofCue) reasons.push(/^(one|each)/i.test(ofCue[1]) ? `sau “${ofCue[0].trim()}” luôn dùng danh từ số nhiều (one of + N số nhiều)` : `sau “${ofCue[0].trim()}” danh từ đếm được phải ở số nhiều`);
+      else if (PLURAL_CUE.includes(det)) reasons.push(`có “${pre[0] || r.prev}” đứng trước — từ này đi với danh từ đếm được số nhiều`);
+      else if (/^(a|an|one|each|every|this|that|another)$/.test(det)) reasons.push(`có “${pre[0] || r.prev}” đứng trước — từ này chỉ đi với danh từ số ít`);
+      if (isSubject) {
+        const ev = verbNumber(verbAfterNoun(aw));
+        if (ev) {
+          const verbTxt = ev.aux ? `động từ “${ev.v}” là dạng số ${ev.n === "pl" ? "nhiều" : "ít"} (nếu chủ ngữ số ${ev.n === "pl" ? "ít" : "nhiều"} sẽ là “${ev.other}”)`
+                                 : ev.n === "pl" ? `động từ “${ev.v}” theo sau không thêm -s (chủ ngữ số ít thì phải là “${ev.other}”)`
+                                                 : `động từ “${ev.v}” theo sau có thêm -s (chủ ngữ số nhiều thì phải là “${ev.other}”)`;
+          if ((ev.n === "pl") === plural) reasons.push(`“${ans}” làm chủ ngữ và ${verbTxt}`);
+        }
+      }
+      if (plural) {
+        if (!reasons.length) {
+          if (!pre.length && !/^(the|my|your|his|her|its|our|their)$/.test(r.prev)) reasons.push(`danh từ đếm được dùng với nghĩa chung chung, không có “a/an” đi kèm → phải ở số nhiều`);
+          else reasons.push(`ngữ cảnh nói về nhiều người/vật (danh từ đếm được số nhiều)`);
+        }
+        if (IRR_PL[last]) return `Dùng dạng số nhiều bất quy tắc “${last}” (số ít: ${IRR_PL[last]}, không thêm -s) vì: ${reasons.join("; ")}.`;
+        return `Thêm ${sx} vì đây là danh từ số nhiều: ${reasons.join("; ")}.${spellNote}`;
+      }
+      if (reasons.length) return `Không thêm -s vì đây là danh từ số ít: ${reasons.join("; ")}.`;
+      return "";
     }
-    if (r.t === "n" && /^(a|an|one|each|every)$/.test(r.prev) && !/s$/.test(last)) return `Không thêm -s vì có ${P} → danh từ số ít.`;
+
     if (r.t === "v") {
       if (r.infl === "ed" || r.irregular) {
         const irr = r.irregular ? ` “${last}” là dạng bất quy tắc nên không thêm -ed.` : "";
-        if (SETS.have.includes(r.prev) || SETS.have.includes(r.prev2)) return `Dùng V3 (V-ed) vì sau “have/has/had” là thì hoàn thành.${irr}`;
-        if (SETS.be.includes(r.prev) || SETS.be.includes(r.prev2)) return `Dùng V3 (V-ed) vì câu bị động: be + V3.${irr}`;
-        return `Thêm -ed vì động từ chia ở thì quá khứ đơn (việc đã xảy ra).${irr}`;
+        if (SETS.have.includes(r.prev) || SETS.have.includes(r.prev2)) return `Dùng V3 (V-ed) vì phía trước có “${SETS.have.includes(r.prev) ? r.prev : r.prev2}” → thì hoàn thành (have/has/had + V3).${irr}`;
+        if (SETS.be.includes(r.prev) || SETS.be.includes(r.prev2)) { const sb = bw.slice(); while (sb.length && (SETS.be.includes(ord(sb[sb.length - 1])) || /ly$/.test(ord(sb[sb.length - 1])) || FREQ.has(ord(sb[sb.length - 1])))) sb.pop(); const subj = sb.join(" "); return `Dùng V3 (V-ed) vì câu bị động (be + V3): chủ ngữ${subj ? ` “${subj}”` : ""} không tự làm hành động mà chịu tác động.${irr}`; }
+        const tm = TIME_PAST.exec(whole);
+        return `Thêm -ed vì động từ chia thì quá khứ đơn${tm ? `: có dấu hiệu thời gian “${tm[0]}”` : " (sự việc đã xảy ra)"}.${irr}`;
       }
       if (r.infl === "ing") {
         if (SETS.prep.includes(r.prev)) return `Thêm -ing vì sau giới từ ${P} động từ phải ở dạng V-ing (danh động từ).`;
@@ -265,7 +345,22 @@
         if (GER.has(r.prev)) return `Thêm -ing vì sau động từ ${P} thì động từ theo sau phải ở dạng V-ing.`;
         return `Thêm -ing vì động từ đứng trước (${P}) đòi hỏi V-ing phía sau.`;
       }
-      if (r.infl === "s") return `${sx()}${spell} vì chủ ngữ ngôi thứ ba số ít ở thì hiện tại đơn.`;
+      const subj = subjectOf(bw);
+      const tm = TIME_NOW.exec(whole);
+      const timeTxt = tm ? ` (dấu hiệu “${tm[0]}”)` : "";
+      if (r.infl === "s") {
+        const sw = ord(subj.split(/\s+/).pop());
+        const who = /^(he|she|it)$/i.test(sw) ? `“${subj}” là đại từ ngôi thứ ba số ít` :
+          /^(i|you|we|they)$/.test(sw) ? `“${subj}”` : `“${subj}” là danh từ số ít (thay được bằng he/she/it)`;
+        return `Thêm ${sx} vì động từ chia thì hiện tại đơn${timeTxt} và chủ ngữ ${who}.${spellNote}`;
+      }
+      if (MODALS.has(r.prev) || r.prev === "to" || /^(don't|doesn't|didn't|let's|please)$/.test(r.prev))
+        return `Không thêm -s/-ed/-ing vì sau “${r.prev}” động từ luôn ở dạng nguyên mẫu.`;
+      if (subj) {
+        const sw = ord(subj.split(/\s+/).pop());
+        if (PLURAL_PRON.has(sw)) return `Không thêm -s vì chủ ngữ “${subj}” không phải ngôi thứ ba số ít${timeTxt}.`;
+        if (/[^s]s$/.test(sw)) return `Không thêm -s vì chủ ngữ “${subj}” là danh từ số nhiều (= they)${timeTxt}.`;
+      }
     }
     return "";
   }

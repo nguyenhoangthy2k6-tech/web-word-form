@@ -25,7 +25,13 @@ His {{absence}} surprised everyone. (absent) // sự vắng mặt của cậu �
 - Trang **tự sinh lời giải thích** theo 3 mục, mục nào không liên quan thì bỏ:
   1. **Từ loại**: loại từ, cách biến đổi từ gốc, dấu hiệu vị trí (sau to be, sau mạo từ, trước "of"…).
   2. **Bổ nghĩa & nghĩa cụm**: từ cần điền bổ nghĩa cho từ nào / vai trò trong câu, kèm cụm từ và nghĩa tiếng Việt (lấy từ phần `//`).
-  3. **Đuôi s/es/ed/ing**: vì sao thêm (hoặc không thêm) -s/-es/-ed/-ing (số nhiều, ngôi 3 số ít, quá khứ, bị động, tính từ -ed/-ing, danh động từ…).
+  3. **Đuôi s/es/ed/ing**: vì sao thêm (hoặc không thêm) -s/-es/-ed/-ing, có lập luận dựa trên dấu hiệu trong câu:
+     - danh từ làm chủ ngữ thêm -s vì là số nhiều → bằng chứng: động từ theo sau không thêm -s / là are, were, have;
+     - danh từ không thêm -s vì động từ theo sau là is, was, has hoặc có thêm -s; hoặc vì có a/an/each/every đứng trước;
+     - danh từ thêm -s vì có many/these/all/thousands of/one of the… đứng trước;
+     - động từ thêm -s/-es vì chủ ngữ là ngôi thứ ba số ít (nêu rõ chủ ngữ) ở thì hiện tại đơn, kèm dấu hiệu thời gian nếu có;
+     - động từ không thêm -s vì chủ ngữ là I/you/we/they/danh từ số nhiều, hoặc vì đứng sau can/should/to/don't;
+     - -ed: quá khứ đơn (nêu dấu hiệu như “last week”), bị động, thì hoàn thành; -ing: sau giới từ, sau enjoy/avoid…, thì tiếp diễn; kèm quy tắc chính tả (y → ies, -es sau s/sh/ch/x/z/o).
 - **Kiểm tra đề** báo dòng nào viết sai định dạng và cho xem trước từng câu kèm lời giải thích.
 - **Giao đề và làm bài** chuyển sang chế độ luyện với đề vừa soạn (giữ nguyên thứ tự, hoặc xáo trộn nếu chọn). Đề được lưu trong trình duyệt.
 - **Sao chép đề** để gửi cho học sinh dán vào; khi trang chạy trên web (ví dụ GitHub Pages) có thêm nút **Sao chép link cho học sinh**: học sinh mở link là vào làm ngay đề đó.
