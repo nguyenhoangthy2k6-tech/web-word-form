@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luyện Word Form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: thầy cô chấm bài — gọn, rõ, khích lệ.
+   IDEA: một trang vở ô li có lề đỏ; học sinh viết bằng mực xanh, cô chấm bằng bút đỏ.
+   PICTURE: tờ bài tập chính là hình ảnh — câu hỏi lớn, ô điền ngay trong câu, lời phê viết tay.
+   COLOUR and TYPE: giấy trắng ngà, mực xanh #2346c8, bút đỏ #d7263d; Be Vietnam Pro + Patrick Hand cho lời phê.
+   LAYOUT: thanh chọn bài ở trên, tờ bài ở giữa, dải tiến độ; màn tổng kết thay thế tờ bài khi xong. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef1f6,#12151b);--paper:light-dark(#fffdf6,#1b1f27);--ink:light-dark(#1c2230,#e6e8ee);
+ --mute:light-dark(#5b6478,#9aa3b5);--line:light-dark(#d7e2f2,#2a3140);--blue:light-dark(#2346c8,#8fa8ff);
+ --red:light-dark(#d7263d,#ff6b7d);--green:light-dark(#1d7f46,#5fd394);--chip:light-dark(#e4e9f5,#252b37);
+ --shadow:light-dark(0 1px 0 #0000000d,0 18px 40px -18px #1c223040, 0 0 0 #0000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 60px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h1 span{color:var(--blue)}
+.lead{margin:0 0 22px;color:var(--mute);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:18px}
+.bar label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+select,button,input{font:inherit;font-size:16px}
+select{min-height:44px;padding:0 34px 0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600;white-space:nowrap}
+button.pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1320)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.prog{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.prog b{color:var(--ink)}
+.dots{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 220px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--chip)}
+.dot.cur{box-shadow:0 0 0 2px var(--blue)}.dot.ok{background:var(--green)}.dot.no{background:var(--red)}
+.sheet{position:relative;background:var(--paper);border-radius:14px;box-shadow:var(--shadow);
+ padding:28px clamp(16px,4vw,40px) 26px calc(clamp(16px,4vw,40px) + 46px);
+ background-image:linear-gradient(var(--paper) 0 0),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px);
+ background-size:100% 0,100% 100%;}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:calc(clamp(16px,4vw,40px) + 30px);width:2px;background:color-mix(in srgb,var(--red) 55%,transparent)}
+.num{position:absolute;left:clamp(10px,3vw,30px);top:28px;width:34px;text-align:center;font:24px/1.3 "Patrick Hand",cursive;color:var(--red)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tag{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--chip);color:var(--mute);font-weight:500}
+.q{font-size:clamp(20px,3.2vw,27px);line-height:1.7;margin:0 0 6px;font-weight:500}
+.q input{width:clamp(130px,30vw,230px);border:0;border-bottom:2.5px dashed var(--blue);background:transparent;color:var(--blue);
+ font:inherit;font-family:"Patrick Hand",cursive;font-size:1.15em;padding:0 6px;text-align:center;border-radius:0}
+.q input:focus{outline:none;border-bottom-style:solid;background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.q input.ok{color:var(--green);border-color:var(--green)}.q input.no{color:var(--red);border-color:var(--red);text-decoration:line-through}
+.base{display:inline-block;font-weight:800;color:var(--ink);letter-spacing:.02em;white-space:nowrap}
+.base::before{content:"(";color:var(--mute);font-weight:400}.base::after{content:")";color:var(--mute);font-weight:400}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hint{margin-top:14px;font:20px/1.4 "Patrick Hand",cursive;color:var(--blue)}
+.fb{margin-top:20px;padding-top:16px;border-top:1.5px dashed var(--line)}
+.mark{font:30px/1.1 "Patrick Hand",cursive;margin:0 0 8px}
+.mark.ok{color:var(--green)}.mark.no{color:var(--red)}.mark.near{color:#c27a00}
+.ans{font-size:17px;margin:0 0 10px}
+.ans strong{color:var(--green);font-size:20px}
+.why{background:color-mix(in srgb,var(--red) 7%,var(--paper));border-left:3px solid var(--red);border-radius:0 10px 10px 0;padding:12px 16px;margin:0}
+.why b{color:var(--red)}
+.kbd{font-size:13px;color:var(--mute);margin-top:12px}
+.sum h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px}
+.score{font:clamp(56px,10vw,88px)/1 "Patrick Hand",cursive;color:var(--red);margin:6px 0 8px}
+.list{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.list li{padding:12px 14px;border-radius:10px;background:var(--bg);border-left:4px solid var(--green)}
+.list li.no{border-left-color:var(--red)}
+.list .s{font-weight:500}.list .r{font-size:14px;color:var(--mute);margin-top:4px}
+.list .r s{color:var(--red)}.list .r strong{color:var(--green)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--blue);font-size:14px}
+.empty{color:var(--mute)}
+@media(max-width:600px){.sheet{padding-left:calc(14px + 30px)}.sheet::before{left:36px}.num{left:2px;font-size:20px}.bar label{flex:1 1 40%}.bar select{width:100%}.acts button{flex:1 1 auto;padding:0 12px}}
+@media(prefers-reduced-motion:no-preference){.fb{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Luyện <span>Word Form</span></h1>
+  <p class="lead">Điền dạng đúng của từ trong ngoặc vào chỗ trống. Sau mỗi câu, bạn sẽ thấy ngay đáp án và lời giải thích vì sao.</p>
+
+  <div class="bar" role="group" aria-label="Chọn bài">
+    <label>Mức độ
+      <select id="lv"><option value="0">Tất cả</option><option value="1">Cơ bản</option><option value="2">Trung bình</option><option value="3">Nâng cao</option></select>
+    </label>
+    <label>Loại từ cần điền
+      <select id="tp"><option value="">Tất cả</option><option value="n">Danh từ</option><option value="adj">Tính từ</option><option value="adv">Trạng từ</option><option value="v">Động từ</option></select>
+    </label>
+    <label>Số câu
+      <select id="ct"><option>10</option><option>20</option><option value="999">Tất cả</option></select>
+    </label>
+    <button id="new" class="pri" type="button">Bài mới</button>
+  </div>
+
+  <div class="prog" id="prog"></div>
+  <main id="main"></main>
+</div>
+<script src="data.js"></script>
+<script>
+{
+const TYPE={n:"Danh từ (noun)",adj:"Tính từ (adjective)",adv:"Trạng từ (adverb)",v:"Động từ (verb)"};
+const TYPE_S={n:"n",adj:"adj",adv:"adv",v:"v"};
+const LEVEL=["","Cơ bản","Trung bình","Nâng cao"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/[.,!?;:]+$/,"").replace(/\s+/g," ").trim();
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[a.length][b.length]};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let set=[],idx=0,res=[],hinted=false;
+
+function start(list){
+  set=list;idx=0;res=list.map(()=>null);render();
+}
+function newSet(){
+  const lv=+$("lv").value,tp=$("tp").value,ct=+$("ct").value;
+  store.set("wf-opts",{lv,tp,ct});
+  const pool=QUESTIONS.filter(q=>(!lv||q.l===lv)&&(!tp||q.t===tp));
+  start(shuffle(pool.slice()).slice(0,ct));
+}
+function progress(){
+  if(!set.length){$("prog").innerHTML="";return}
+  const done=res.filter(Boolean).length,ok=res.filter(r=>r&&r.ok).length;
+  $("prog").innerHTML=`<span>Câu <b>${Math.min(idx+1,set.length)}</b>/${set.length}</span><span>Đúng <b>${ok}</b>/${done}</span>
+   <div class="dots" aria-hidden="true">${set.map((_,i)=>`<i class="dot ${res[i]?(res[i].ok?"ok":"no"):""} ${i===idx&&idx<set.length?"cur":""}"></i>`).join("")}</div>`;
+}
+function render(){
+  progress();
+  if(!set.length){$("main").innerHTML=`<div class="sheet"><p class="empty">Không có câu hỏi nào khớp với lựa chọn. Hãy đổi mức độ hoặc loại từ rồi bấm “Bài mới”.</p></div>`;return}
+  if(idx>=set.length)return summary();
+  const q=set[idx];hinted=false;
+  const [a,b]=q.s.split("___");
+  $("main").innerHTML=`<section class="sheet" aria-live="polite">
+    <div class="num">${idx+1}.</div>
+    <div class="meta"><span class="tag">${LEVEL[q.l]}</span></div>
+    <p class="q">${esc(a)}<input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Câu trả lời">${esc(b)} <span class="base">${esc(q.w)}</span></p>
+    <div id="hint"></div>
+    <div class="acts"><button id="chk" class="pri" type="button">Kiểm tra</button><button id="hb" type="button">Gợi ý</button><button id="skip" type="button">Bỏ qua</button></div>
+    <div id="fb"></div>
+    <p class="kbd">Mẹo: nhấn Enter để kiểm tra, Enter lần nữa để sang câu tiếp.</p>
+  </section>`;
+  $("inp").focus();
+  $("chk").onclick=check;
+  $("skip").onclick=()=>check(true);
+  $("hb").onclick=()=>{hinted=true;$("hb").disabled=true;
+    $("hint").innerHTML=`<p class="hint">Gợi ý: chỗ trống cần một <b>${TYPE[q.t]}</b>, bắt đầu bằng “${esc(q.a[0].slice(0,2))}…”.</p>`};
+  $("inp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();res[idx]?next():check()}};
+}
+function check(skip){
+  const q=set[idx],inp=$("inp");
+  if(res[idx])return next();
+  const val=skip===true?"":inp.value;
+  if(skip!==true&&!norm(val)){inp.focus();inp.placeholder="nhập từ…";return}
+  const ok=q.a.some(x=>norm(x)===norm(val));
+  const near=!ok&&norm(val)&&q.a.some(x=>lev(norm(x),norm(val))<=2);
+  res[idx]={ok,val,hinted};
+  inp.readOnly=true;inp.classList.add(ok?"ok":"no");
+  $("hb").remove();$("skip").remove();
+  $("chk").textContent=idx===set.length-1?"Xem kết quả":"Câu tiếp →";
+  $("chk").onclick=next;
+  const alt=q.a.length>1?` <span class="tag">cũng chấp nhận: ${q.a.slice(1).map(esc).join(", ")}</span>`:"";
+  $("fb").innerHTML=`<div class="fb">
+    <p class="mark ${ok?"ok":near?"near":"no"}">${ok?"✓ Chính xác!":near?"✗ Gần đúng — kiểm tra lại chính tả nhé":skip===true?"Đã bỏ qua":"✗ Chưa đúng"}</p>
+    ${ok?"":`<p class="ans">${norm(val)?`Bạn viết: <s>${esc(val)}</s> · `:""}Đáp án: <strong>${esc(q.a[0])}</strong>${alt}</p>`}
+    <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}<span class="tag">${TYPE_S[q.t]}</span> ${esc(q.m)}</p>
+    <p class="why"><b>Giải thích:</b> ${esc(q.e)}</p></div>`;
+  progress();
+  $("chk").focus();
+}
+function next(){idx++;render();scrollTo({top:0,behavior:"smooth"})}
+function summary(){
+  progress();
+  const ok=res.filter(r=>r.ok).length,pct=Math.round(ok/set.length*100);
+  const wrong=set.filter((_,i)=>!res[i].ok);
+  const msg=pct===100?"Xuất sắc! Không sai câu nào.":pct>=80?"Rất tốt! Ôn lại vài câu sai là hoàn hảo.":pct>=50?"Khá ổn. Đọc kỹ phần giải thích các câu sai nhé.":"Cố lên! Hãy làm lại các câu sai và chú ý vị trí của từ trong câu.";
+  const best=store.get("wf-best")||0;if(pct>best)store.set("wf-best",pct);
+  $("main").innerHTML=`<section class="sheet sum">
+    <h2>Kết quả bài làm</h2>
+    <div class="score">${ok}/${set.length}</div>
+    <p>${msg} <span class="tag">${pct}%</span> <span class="tag">Kỷ lục: ${Math.max(best,pct)}%</span></p>
+    <div class="acts">${wrong.length?`<button id="redo" class="pri" type="button">Làm lại ${wrong.length} câu sai</button>`:""}<button id="again" type="button">Bài mới</button></div>
+    <ol class="list">${set.map((q,i)=>{const r=res[i];return `<li class="${r.ok?"":"no"}">
+      <div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
+      <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} · ${TYPE_S[q.t]} · ${esc(q.m)}</div>
+      ${r.ok?"":`<details><summary>Xem giải thích</summary><p class="why">${esc(q.e)}</p></details>`}</li>`}).join("")}</ol>
+  </section>`;
+  if(wrong.length)$("redo").onclick=()=>start(shuffle(wrong.slice()));
+  $("again").onclick=newSet;
+}
+
+const o=store.get("wf-opts");
+if(o){$("lv").value=o.lv;$("tp").value=o.tp;$("ct").value=o.ct;if(!$("ct").value)$("ct").value="10"}
+$("new").onclick=newSet;
+newSet();
+}
+</script>
+</body>
+</html>
