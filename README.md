@@ -35,7 +35,7 @@ His {{absence}} surprised everyone. (absent) // sự vắng mặt của cậu �
 - **Sửa giải thích trực tiếp**: sau khi bấm **Kiểm tra đề**, mỗi câu có nút **Sửa giải thích** để sửa từng mục (nghĩa cụm, từ loại, bổ nghĩa, đuôi, ghi chú); để trống một mục là ẩn mục đó; **Khôi phục bản tự động** để bỏ phần đã sửa. Khi đang làm thử đề cũng sửa được ngay dưới câu. Phần sửa được ghi vào cuối dòng của câu dạng `// Từ loại: …`, `// Đuôi: …`, nên vẫn còn khi sao chép đề hay gửi link.
 - **Kiểm tra đề** báo dòng nào viết sai định dạng và cho xem trước từng câu kèm lời giải thích.
 - **Giao đề và làm bài** chuyển sang chế độ luyện với đề vừa soạn (giữ nguyên thứ tự, hoặc xáo trộn nếu chọn). Đề được lưu trong trình duyệt.
-- **Sao chép đề** để gửi cho học sinh dán vào; khi trang chạy trên web (ví dụ GitHub Pages) có thêm nút **Sao chép link cho học sinh**: học sinh mở link là vào làm ngay đề đó.
+- **Sao chép đề** để gửi cho học sinh dán vào; khi trang chạy trên web (ví dụ GitHub Pages) có thêm nút **Sao chép link cho học sinh**: học sinh mở link là vào làm ngay đề đó. Link được nén (ngắn hơn khoảng 35%), và có nút **Rút gọn thêm (is.gd)** để tạo link ngắn dạng `https://is.gd/abc123` (link này gửi nội dung đề tới dịch vụ is.gd; is.gd nhận tối đa 5000 ký tự).
 
 ## Chạy
 

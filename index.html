@@ -124,6 +124,11 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px;margin-top:8px}
       <button id="copy" type="button">Sao chép đề</button>
       <button id="link" type="button" hidden>Sao chép link cho học sinh</button>
     </div>
+    <div id="linkbox" hidden><label class="chk" style="display:grid;gap:4px;font-weight:600">Link cho học sinh (nếu chưa tự sao chép được, chọn ô dưới rồi sao chép)
+      <input id="linkout" readonly style="min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:100%"></label>
+      <p class="auto" id="linkinfo"></p>
+      <button type="button" class="sm" id="short">Rút gọn thêm (is.gd)</button>
+      <p class="auto">Nút này gửi link (có chứa nội dung đề) tới dịch vụ rút gọn link is.gd để tạo link dạng https://is.gd/abc123.</p></div>
     <div id="tmsg"></div>
     <ol class="list" id="tlist"></ol>
   </section>
@@ -322,6 +327,19 @@ async function copy(text,btn){
 }
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+/* Link gọn: nén đề (deflate) rồi mã hoá base64url. Ký tự đầu của dữ liệu: 1 = xáo trộn, 0 = giữ thứ tự */
+const bytesToB64u=u=>{let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const b64uToBytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const canZip=typeof CompressionStream!=="undefined";
+async function zip(text){return new Uint8Array(await new Response(new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())}
+async function unzip(bytes){return new TextDecoder().decode(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
+const tidy=t=>t.split(/\r?\n/).map(l=>l.trim().replace(/\s+/g," ")).filter(l=>l&&!l.startsWith("#")).join("\n");
+async function shareLink(){
+  const u=new URL(location.href);u.hash="";
+  const payload=(teacherShuffle()?"1":"0")+tidy(deckText());
+  u.search=canZip?"?d="+bytesToB64u(await zip(payload)):"?de="+b64e(payload.slice(1))+(teacherShuffle()?"&tron=1":"");
+  return u.href;
+}
 let canLink=false;try{canLink=/^https?:$/.test(location.protocol)&&window.top===window}catch(e){}
 $("link").hidden=!canLink;
 
@@ -330,7 +348,33 @@ $("tab-t").onclick=()=>show("teach");
 $("prev").onclick=preview;
 $("sample").onclick=()=>{$("deck").value=SAMPLE;preview()};
 $("copy").onclick=e=>copy(deckText(),e.currentTarget);
-$("link").onclick=e=>{const u=new URL(location.href);u.search="?de="+b64e(deckText())+(teacherShuffle()?"&tron=1":"");u.hash="";copy(u.href,e.currentTarget)};
+$("link").onclick=async e=>{
+  const btn=e.currentTarget,href=await shareLink();
+  $("linkbox").hidden=false;$("linkout").value=href;
+  $("linkinfo").textContent=`Link dài ${href.length} ký tự.`;
+  copy(href,btn);
+};
+$("linkout").onfocus=e=>e.target.select();
+/* Rút gọn qua is.gd (JSONP, vì trang tĩnh không có máy chủ riêng) */
+function isgd(long){
+  return new Promise((ok,fail)=>{
+    const cb="isgd_"+Date.now(),sc=document.createElement("script");
+    const end=()=>{delete window[cb];sc.remove();clearTimeout(tm)};
+    const tm=setTimeout(()=>{end();fail(new Error("Hết thời gian chờ"))},10000);
+    window[cb]=r=>{end();r&&r.shorturl?ok(r.shorturl):fail(new Error((r&&r.errormessage)||"Không rút gọn được"))};
+    sc.onerror=()=>{end();fail(new Error("Không kết nối được is.gd"))};
+    sc.src="https://is.gd/create.php?format=json&callback="+cb+"&url="+encodeURIComponent(long);
+    document.head.appendChild(sc);
+  });
+}
+$("short").onclick=async e=>{
+  const btn=e.currentTarget,long=$("linkout").value;if(!long)return;
+  if(long.length>5000){$("linkinfo").textContent="Đề quá dài để rút gọn (is.gd nhận tối đa 5000 ký tự) — hãy chia thành nhiều đề nhỏ.";return}
+  btn.disabled=true;btn.textContent="Đang rút gọn…";
+  try{const sh=await isgd(long);$("linkout").value=sh;$("linkinfo").textContent=`Link rút gọn: ${sh.length} ký tự.`;btn.textContent="Rút gọn thêm (is.gd)";copy(sh,btn)}
+  catch(err){$("linkinfo").textContent="Chưa rút gọn được: "+err.message+". Bạn vẫn dùng được link dài ở trên.";btn.textContent="Rút gọn thêm (is.gd)"}
+  btn.disabled=false;
+};
 $("deck").oninput=saveDeck;$("shuf").onchange=saveDeck;
 $("go").onclick=()=>{const {qs}=preview();if(!qs.length)return;$("src").value="teacher";srcChanged();show("practice");newSet()};
 $("src").onchange=()=>{srcChanged();newSet()};
@@ -338,10 +382,16 @@ $("src").onchange=()=>{srcChanged();newSet()};
 const o=store.get("wf-opts"),d=store.get("wf-deck");
 if(o){$("lv").value=o.lv;$("tp").value=o.tp;$("ct").value=o.ct;if(!$("ct").value)$("ct").value="10";if(o.src)$("src").value=o.src}
 if(d){$("deck").value=d.text||"";$("shuf").checked=!!d.shuf}
-try{const qp=new URLSearchParams(location.search);if(qp.get("de")){$("deck").value=b64d(qp.get("de"));$("shuf").checked=qp.get("tron")==="1";$("src").value="teacher"}}catch(e){}
-srcChanged();
 $("new").onclick=newSet;
-newSet();
+(async()=>{
+  try{
+    const qp=new URLSearchParams(location.search);
+    if(qp.get("d")){const t=await unzip(b64uToBytes(qp.get("d")));$("deck").value=t.slice(1);$("shuf").checked=t[0]==="1";$("src").value="teacher"}
+    else if(qp.get("de")){$("deck").value=b64d(qp.get("de"));$("shuf").checked=qp.get("tron")==="1";$("src").value="teacher"}
+  }catch(e){}
+  srcChanged();
+  newSet();
+})();
 }
 </script>
 </body>
