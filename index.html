@@ -171,6 +171,8 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 
 let set=[],idx=0,res=[],hinted=false;
 
+/* Loại từ chỉ hiện với câu trong ngân hàng (đã gán tay); câu của đề giáo viên không tự đoán loại từ */
+const showType=q=>!!q.t&&!q.custom;
 function whyHTML(q){
   const x=q.x||{},rows=[["Từ loại",x.tl],["Bổ nghĩa & nghĩa cụm",x.bn],["Đuôi s/es/ed/ing",x.du],["Ghi chú",x.note]].filter(r=>r[1]);
   return `<div class="why"><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${q.auto?`<p class="auto" style="margin:6px 0 0">${q.edited?"Giáo viên đã chỉnh sửa":"Giải thích tự động"}</p>`:""}</div>`;
@@ -236,7 +238,7 @@ function render(){
   $("chk").onclick=check;
   $("skip").onclick=()=>check(true);
   $("hb").onclick=()=>{hinted=true;$("hb").disabled=true;
-    $("hint").innerHTML=`<p class="hint">Gợi ý: ${q.t?`chỗ trống cần một <b>${TYPE[q.t]}</b>, `:""}bắt đầu bằng “${esc(q.a[0].slice(0,2))}…”.</p>`};
+    $("hint").innerHTML=`<p class="hint">Gợi ý: ${showType(q)?`chỗ trống cần một <b>${TYPE[q.t]}</b>, `:""}bắt đầu bằng “${esc(q.a[0].slice(0,2))}…”${q.custom?`, gồm ${q.a[0].replace(/\s/g,"").length} chữ cái`:""}.</p>`};
   $("inp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();res[idx]?next():check()}};
 }
 function check(skip){
@@ -255,7 +257,7 @@ function check(skip){
   $("fb").innerHTML=`<div class="fb">
     <p class="mark ${ok?"ok":near?"near":"no"}">${ok?"✓ Chính xác!":near?"✗ Gần đúng — kiểm tra lại chính tả nhé":skip===true?"Đã bỏ qua":"✗ Chưa đúng"}</p>
     ${ok?"":`<p class="ans">${norm(val)?`Bạn viết: <s>${esc(val)}</s> · `:""}Đáp án: <strong>${esc(q.a[0])}</strong>${alt}</p>`}
-    <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}${q.t?`<span class="tag">${TYPE_S[q.t]}</span>`:""} ${esc(q.m||"")}</p>
+    <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}${showType(q)?`<span class="tag">${TYPE_S[q.t]}</span>`:""} ${esc(q.m||"")}</p>
     <div id="whywrap"></div></div>`;
   const showWhy=()=>{$("whywrap").innerHTML=whyHTML(q)+(q.custom?`<button type="button" class="sm" id="editwhy">Sửa giải thích</button>`:"");
     if(q.custom)$("editwhy").onclick=()=>openEditor($("whywrap"),q,showWhy)};
@@ -277,7 +279,7 @@ function summary(){
     <div class="acts">${wrong.length?`<button id="redo" class="pri" type="button">Làm lại ${wrong.length} câu sai</button>`:""}<button id="again" type="button">Bài mới</button></div>
     <ol class="list">${set.map((q,i)=>{const r=res[i];return `<li class="${r.ok?"":"no"}">
       <div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
-      <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} ${q.t?` · ${TYPE_S[q.t]}`:""}${q.m?` · ${esc(q.m)}`:""}</div>
+      <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} ${showType(q)?` · ${TYPE_S[q.t]}`:""}${q.m?` · ${esc(q.m)}`:""}</div>
       ${r.ok?"":`<details><summary>Xem giải thích</summary>${whyHTML(q)}</details>`}</li>`}).join("")}</ol>
   </section>`;
   if(wrong.length)$("redo").onclick=()=>start(shuffle(wrong.slice()));
@@ -304,7 +306,7 @@ function preview(){
     (errors.length?`<p class="msg err">${errors.length} dòng cần sửa:</p><ul class="errs">${errors.map(e=>`<li>Dòng ${e.line}: ${esc(e.msg)}<br><code>${esc(e.text)}</code></li>`).join("")}</ul>`:"");
   const item=q=>`${whyHTML(q)}${q.vi?"":`<p class="auto">Chưa có nghĩa tiếng Việt của cụm — bấm “Sửa giải thích” để thêm.</p>`}<button type="button" class="sm" data-edit>Sửa giải thích</button>`;
   $("tlist").innerHTML=qs.map((q,i)=>`<li><div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
-    <div class="r">Đáp án: <strong>${q.a.map(esc).join(" / ")}</strong>${q.t?` · ${TYPE_S[q.t]}`:""}</div>
+    <div class="r">Đáp án: <strong>${q.a.map(esc).join(" / ")}</strong></div>
     <div class="wb" data-i="${i}">${item(q)}</div></li>`).join("");
   $("tlist").querySelectorAll(".wb").forEach(box=>{
     const q=qs[+box.dataset.i];
