@@ -148,6 +148,7 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px;margin-top:8px}
       <select id="ct"><option>10</option><option>20</option><option value="999">Tất cả</option></select>
     </label>
     <button id="new" class="pri" type="button">Bài mới</button>
+    <button id="snd" type="button" aria-pressed="true">Âm thanh: bật</button>
   </div>
 
   <div class="prog" id="prog"></div>
@@ -249,6 +250,7 @@ function check(skip){
   const ok=q.a.some(x=>norm(x)===norm(val));
   const near=!ok&&norm(val)&&q.a.some(x=>lev(norm(x),norm(val))<=2);
   res[idx]={ok,val,hinted};
+  sound(ok?"ok":"no");
   inp.readOnly=true;inp.classList.add(ok?"ok":"no");
   $("hb").remove();$("skip").remove();
   $("chk").textContent=idx===set.length-1?"Xem kết quả":"Câu tiếp →";
@@ -271,6 +273,7 @@ function summary(){
   const ok=res.filter(r=>r.ok).length,pct=Math.round(ok/set.length*100);
   const wrong=set.filter((_,i)=>!res[i].ok);
   const msg=pct===100?"Xuất sắc! Không sai câu nào.":pct>=80?"Rất tốt! Ôn lại vài câu sai là hoàn hảo.":pct>=50?"Khá ổn. Đọc kỹ phần giải thích các câu sai nhé.":"Cố lên! Hãy làm lại các câu sai và chú ý vị trí của từ trong câu.";
+  if(pct>=80)sound("win");
   const best=store.get("wf-best")||0;if(pct>best)store.set("wf-best",pct);
   $("main").innerHTML=`<section class="sheet sum">
     <h2>Kết quả bài làm</h2>
@@ -384,6 +387,28 @@ $("src").onchange=()=>{srcChanged();newSet()};
 const o=store.get("wf-opts"),d=store.get("wf-deck");
 if(o){$("lv").value=o.lv;$("tp").value=o.tp;$("ct").value=o.ct;if(!$("ct").value)$("ct").value="10";if(o.src)$("src").value=o.src}
 if(d){$("deck").value=d.text||"";$("shuf").checked=!!d.shuf}
+/* ---------- Âm thanh đúng / sai (tạo bằng Web Audio, không cần file) ---------- */
+let actx=null,soundOn=store.get("wf-sound")!==false;
+function paintSnd(){$("snd").textContent="Âm thanh: "+(soundOn?"bật":"tắt");$("snd").setAttribute("aria-pressed",soundOn)}
+function tone(f,t0,dur,type,vol,f2){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+dur+0.02);
+}
+function sound(kind){
+  if(!soundOn)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    const t=actx.currentTime+0.01;
+    if(kind==="ok"){tone(659.25,t,0.16,"sine",0.25);tone(987.77,t+0.11,0.32,"sine",0.25)}            // "ting ting" đi lên
+    else if(kind==="no"){tone(220,t,0.22,"square",0.07,180);tone(165,t+0.18,0.3,"square",0.07,130)}   // "bùm bụp" đi xuống
+    else if(kind==="win"){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*0.12,0.3,"triangle",0.22))}
+  }catch(e){}
+}
+paintSnd();
+$("snd").onclick=()=>{soundOn=!soundOn;store.set("wf-sound",soundOn);paintSnd();if(soundOn)sound("ok")};
 $("new").onclick=newSet;
 (async()=>{
   try{

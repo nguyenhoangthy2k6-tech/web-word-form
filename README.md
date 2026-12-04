@@ -6,6 +6,7 @@ Trang web giúp học sinh ôn luyện dạng bài **Word Form** (chia dạng đ
 - Bấm **Kiểm tra** (hoặc Enter) để biết ngay đúng/sai, đáp án đúng, nghĩa tiếng Việt và lời giải thích.
 - Có **Gợi ý** (loại từ cần điền + 2 chữ cái đầu), nhận diện lỗi chính tả gần đúng.
 - Lọc theo mức độ (Cơ bản / Trung bình / Nâng cao), loại từ (danh từ, tính từ, trạng từ, động từ) và số câu.
+- **Âm thanh**: tiếng "ting ting" khi đúng, tiếng trầm khi sai, đoạn nhạc ngắn khi đạt từ 80% trở lên; nút **Âm thanh: bật/tắt** (trang ghi nhớ lựa chọn).
 - Màn hình tổng kết: điểm, danh sách câu sai kèm giải thích, nút **Làm lại câu sai**.
 
 ## Giáo viên tự soạn đề
