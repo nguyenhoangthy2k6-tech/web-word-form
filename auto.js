@@ -385,8 +385,15 @@
     text.split(/\r?\n/).forEach((raw, i) => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) return;
-      const [body0, vi = "", note = ""] = line.split("//").map(x => x.trim());
-      const body = body0;
+      const segs = line.split("//").map(x => x.trim());
+      const body = segs.shift();
+      // Phần sau // : có thể ghi nhãn (Nghĩa:, Từ loại:, Bổ nghĩa:, Đuôi:, Ghi chú:) hoặc không nhãn (lần 1 = nghĩa, lần 2 = ghi chú)
+      let vi = "", ov = {}, plain = 0;
+      for (const seg of segs) {
+        const m = seg.match(LABEL_RE);
+        if (m) { const k = LABEL_KEY[m[1].toLowerCase()]; if (k === "vi") vi = m[2].trim(); else ov[k] = m[2].trim(); }
+        else if (plain++ === 0) vi = seg; else ov.note = seg;
+      }
       const blanks = body.match(/\{\{([^{}]*)\}\}/g) || [];
       if (blanks.length !== 1) { errors.push({ line: i + 1, text: line, msg: blanks.length ? "Mỗi câu chỉ được có một chỗ {{...}}" : "Thiếu đáp án trong {{...}}" }); return; }
       const ans = blanks[0].slice(2, -2).split(/[\/|]/).map(s => s.trim()).filter(Boolean);
@@ -396,14 +403,50 @@
       const sent = body.slice(0, bm.index).trim();
       const [before, after] = sent.split(blanks[0]);
       if (after === undefined) { errors.push({ line: i + 1, text: line, msg: "Từ gốc trong ( ) phải đặt sau câu" }); return; }
-      const q = { s: (before + "___" + after).replace(/\s+/g, " ").trim(), w: bm[1].trim().toUpperCase(), a: ans, before, after, vi, custom: true, auto: true };
+      const q = { s: (before + "___" + after).replace(/\s+/g, " ").trim(), w: bm[1].trim().toUpperCase(), a: ans, before, after, vi, custom: true, line: i, body, ov };
       const ex = explain(q);
-      q.t = ex.t; q.x = ex.x;
-      if (note) q.x.note = note;
+      q.t = ex.t; q.autoX = ex.x;
+      applyOverrides(q);
       qs.push(q);
     });
     return { qs, errors };
   }
 
-  root.WordFormAuto = { parseDeck, explain, analyse };
+  const LABELS = { vi: "Nghĩa", tl: "Từ loại", bn: "Bổ nghĩa", du: "Đuôi", note: "Ghi chú" };
+  const LABEL_KEY = { "nghĩa": "vi", "từ loại": "tl", "bổ nghĩa": "bn", "đuôi": "du", "ghi chú": "note" };
+  const LABEL_RE = /^(nghĩa|từ loại|bổ nghĩa|đuôi|ghi chú)\s*:(.*)$/i;
+  const clean = v => String(v).replace(/\s*\n\s*/g, " ").replace(/\/\//g, "/").trim();
+
+  // gộp lời giải thích tự động với phần giáo viên đã sửa ("" = ẩn mục đó)
+  function applyOverrides(q) {
+    q.x = Object.assign({}, q.autoX);
+    for (const [k, v] of Object.entries(q.ov || {})) { if (v) q.x[k] = v; else delete q.x[k]; }
+    q.edited = Object.keys(q.ov || {}).length > 0;
+    q.auto = true;
+    return q;
+  }
+  // viết lại một dòng đề từ câu hỏi + các mục đã sửa
+  function serializeLine(q) {
+    let out = q.body;
+    if (q.vi) out += ` // ${LABELS.vi}: ${clean(q.vi)}`;
+    for (const k of ["tl", "bn", "du", "note"]) if (q.ov && k in q.ov) out += ` // ${LABELS[k]}: ${clean(q.ov[k])}`;
+    return out;
+  }
+  // đặt lại các mục sửa của q dựa trên nội dung giáo viên nhập (so với bản tự động)
+  function setEdits(q, fields, vi) {
+    if (vi !== undefined) {
+      q.vi = clean(vi);
+      q.autoX = explain(q).x;      // nghĩa thay đổi → cập nhật lại mục "Bổ nghĩa" tự động
+    }
+    const ov = {};
+    for (const k of ["tl", "bn", "du", "note"]) {
+      if (!(k in fields)) { if (q.ov && k in q.ov) ov[k] = q.ov[k]; continue; }
+      const v = clean(fields[k]), base = q.autoX[k] || "";
+      if (v !== base) ov[k] = v;
+    }
+    q.ov = ov;
+    return applyOverrides(q);
+  }
+
+  root.WordFormAuto = { parseDeck, explain, analyse, serializeLine, setEdits, applyOverrides };
 })(typeof window !== "undefined" ? window : globalThis);
