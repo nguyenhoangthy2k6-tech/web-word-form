@@ -72,6 +72,20 @@ button:disabled{opacity:.45;cursor:default}
 .list .r s{color:var(--red)}.list .r strong{color:var(--green)}
 details{margin-top:10px}summary{cursor:pointer;color:var(--blue);font-size:14px}
 .empty{color:var(--mute)}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;background:none;border-radius:10px 10px 0 0;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
+.teach h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+.teach p{margin:0 0 10px}
+.teach code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:.95em}
+textarea{width:100%;min-height:240px;font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px}
+.msg{font-size:15px;margin:12px 0 0}.msg.okm{color:var(--green)}.msg.err{color:var(--red)}
+.errs{margin:8px 0 0;padding-left:20px;color:var(--red);font-size:15px}
+.errs code{color:var(--ink)}
+.auto{font-size:12px;color:var(--mute);font-weight:400}
 @media(max-width:600px){.sheet{padding-left:calc(14px + 30px)}.sheet::before{left:36px}.num{left:2px;font-size:20px}.bar label{flex:1 1 40%}.bar select{width:100%}.acts button{flex:1 1 auto;padding:0 12px}}
 @media(prefers-reduced-motion:no-preference){.fb{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -81,7 +95,34 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--blue);font-size:14px}
   <h1>Luyện <span>Word Form</span></h1>
   <p class="lead">Điền dạng đúng của từ trong ngoặc vào chỗ trống. Sau mỗi câu, bạn sẽ thấy ngay đáp án và lời giải thích vì sao.</p>
 
+  <div class="tabs" role="tablist">
+    <button id="tab-p" role="tab" aria-selected="true" type="button">Luyện tập</button>
+    <button id="tab-t" role="tab" aria-selected="false" type="button">Giáo viên soạn đề</button>
+  </div>
+
+  <section id="teach" class="sheet teach" hidden>
+    <h2>Soạn đề của bạn</h2>
+    <p>Mỗi dòng là một câu, không cần đánh số. Đặt đáp án trong <code>{{ }}</code> và từ gốc trong <code>( )</code> ở cuối câu:</p>
+    <p><code>I am {{beautiful}} (beauty)</code></p>
+    <p class="auto">Không bắt buộc: nhiều đáp án đúng viết <code>{{dissatisfied/unsatisfied}}</code>; muốn tự viết lời giải thích thì thêm sau dấu <code>//</code>. Câu nào không có <code>//</code> thì trang tự viết lời giải thích dựa vào vị trí và hậu tố của từ.</p>
+    <textarea id="deck" spellcheck="false" aria-label="Danh sách câu hỏi" placeholder="I am {{beautiful}} (beauty)&#10;He drove {{carelessly}} and had an accident. (care)&#10;The {{invention}} of the Internet changed our lives. (invent)"></textarea>
+    <label class="chk"><input type="checkbox" id="shuf"> Xáo trộn thứ tự câu khi làm bài</label>
+    <div class="acts">
+      <button id="go" class="pri" type="button">Giao đề và làm bài</button>
+      <button id="prev" type="button">Kiểm tra đề</button>
+      <button id="sample" type="button">Điền ví dụ mẫu</button>
+      <button id="copy" type="button">Sao chép đề</button>
+      <button id="link" type="button" hidden>Sao chép link cho học sinh</button>
+    </div>
+    <div id="tmsg"></div>
+    <ol class="list" id="tlist"></ol>
+  </section>
+
+  <div id="practice">
   <div class="bar" role="group" aria-label="Chọn bài">
+    <label>Nguồn câu hỏi
+      <select id="src"><option value="bank">Ngân hàng có sẵn</option><option value="teacher">Đề của giáo viên</option></select>
+    </label>
     <label>Mức độ
       <select id="lv"><option value="0">Tất cả</option><option value="1">Cơ bản</option><option value="2">Trung bình</option><option value="3">Nâng cao</option></select>
     </label>
@@ -96,8 +137,10 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--blue);font-size:14px}
 
   <div class="prog" id="prog"></div>
   <main id="main"></main>
+  </div>
 </div>
 <script src="data.js"></script>
+<script src="auto.js"></script>
 <script>
 {
 const TYPE={n:"Danh từ (noun)",adj:"Tính từ (adjective)",adv:"Trạng từ (adverb)",v:"Động từ (verb)"};
@@ -117,8 +160,13 @@ function start(list){
   set=list;idx=0;res=list.map(()=>null);render();
 }
 function newSet(){
-  const lv=+$("lv").value,tp=$("tp").value,ct=+$("ct").value;
-  store.set("wf-opts",{lv,tp,ct});
+  const lv=+$("lv").value,tp=$("tp").value,ct=+$("ct").value,src=$("src").value;
+  store.set("wf-opts",{lv,tp,ct,src});
+  if(src==="teacher"){
+    const {qs}=WordFormAuto.parseDeck(deckText());
+    if(!qs.length){set=[];progress();$("main").innerHTML=`<div class="sheet"><p class="empty">Chưa có đề của giáo viên. Mở thẻ “Giáo viên soạn đề” để nhập câu hỏi.</p></div>`;return}
+    return start(teacherShuffle()?shuffle(qs):qs);
+  }
   const pool=QUESTIONS.filter(q=>(!lv||q.l===lv)&&(!tp||q.t===tp));
   start(shuffle(pool.slice()).slice(0,ct));
 }
@@ -136,7 +184,7 @@ function render(){
   const [a,b]=q.s.split("___");
   $("main").innerHTML=`<section class="sheet" aria-live="polite">
     <div class="num">${idx+1}.</div>
-    <div class="meta"><span class="tag">${LEVEL[q.l]}</span></div>
+    <div class="meta"><span class="tag">${q.custom?"Đề giáo viên":LEVEL[q.l]}</span></div>
     <p class="q">${esc(a)}<input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Câu trả lời">${esc(b)} <span class="base">${esc(q.w)}</span></p>
     <div id="hint"></div>
     <div class="acts"><button id="chk" class="pri" type="button">Kiểm tra</button><button id="hb" type="button">Gợi ý</button><button id="skip" type="button">Bỏ qua</button></div>
@@ -147,7 +195,7 @@ function render(){
   $("chk").onclick=check;
   $("skip").onclick=()=>check(true);
   $("hb").onclick=()=>{hinted=true;$("hb").disabled=true;
-    $("hint").innerHTML=`<p class="hint">Gợi ý: chỗ trống cần một <b>${TYPE[q.t]}</b>, bắt đầu bằng “${esc(q.a[0].slice(0,2))}…”.</p>`};
+    $("hint").innerHTML=`<p class="hint">Gợi ý: ${q.t?`chỗ trống cần một <b>${TYPE[q.t]}</b>, `:""}bắt đầu bằng “${esc(q.a[0].slice(0,2))}…”.</p>`};
   $("inp").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();res[idx]?next():check()}};
 }
 function check(skip){
@@ -166,8 +214,8 @@ function check(skip){
   $("fb").innerHTML=`<div class="fb">
     <p class="mark ${ok?"ok":near?"near":"no"}">${ok?"✓ Chính xác!":near?"✗ Gần đúng — kiểm tra lại chính tả nhé":skip===true?"Đã bỏ qua":"✗ Chưa đúng"}</p>
     ${ok?"":`<p class="ans">${norm(val)?`Bạn viết: <s>${esc(val)}</s> · `:""}Đáp án: <strong>${esc(q.a[0])}</strong>${alt}</p>`}
-    <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}<span class="tag">${TYPE_S[q.t]}</span> ${esc(q.m)}</p>
-    <p class="why"><b>Giải thích:</b> ${esc(q.e)}</p></div>`;
+    <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}${q.t?`<span class="tag">${TYPE_S[q.t]}</span>`:""} ${esc(q.m||"")}</p>
+    <p class="why"><b>Giải thích:</b> ${esc(q.e)}${q.auto?` <span class="auto">(tự động)</span>`:""}</p></div>`;
   progress();
   $("chk").focus();
 }
@@ -185,15 +233,67 @@ function summary(){
     <div class="acts">${wrong.length?`<button id="redo" class="pri" type="button">Làm lại ${wrong.length} câu sai</button>`:""}<button id="again" type="button">Bài mới</button></div>
     <ol class="list">${set.map((q,i)=>{const r=res[i];return `<li class="${r.ok?"":"no"}">
       <div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
-      <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} · ${TYPE_S[q.t]} · ${esc(q.m)}</div>
+      <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} ${q.t?` · ${TYPE_S[q.t]}`:""}${q.m?` · ${esc(q.m)}`:""}</div>
       ${r.ok?"":`<details><summary>Xem giải thích</summary><p class="why">${esc(q.e)}</p></details>`}</li>`}).join("")}</ol>
   </section>`;
   if(wrong.length)$("redo").onclick=()=>start(shuffle(wrong.slice()));
   $("again").onclick=newSet;
 }
 
-const o=store.get("wf-opts");
-if(o){$("lv").value=o.lv;$("tp").value=o.tp;$("ct").value=o.ct;if(!$("ct").value)$("ct").value="10"}
+/* ---------- Giáo viên soạn đề ---------- */
+const SAMPLE=`I am {{beautiful}} (beauty)
+He drove {{carelessly}} and had an accident. (care)
+The {{invention}} of the Internet changed our lives. (invent)
+We were {{disappointed}} with the film. (disappoint)
+Reading can {{enrich}} your vocabulary. (rich)
+She is {{taller}} than her sister. (tall)
+I'm {{dissatisfied/unsatisfied}} with my results. (satisfy)
+His {{absence}} from class surprised everyone. (absent) // Sau tính từ sở hữu “His” cần danh từ. absent (adj) → absence (n).`;
+const deckText=()=>$("deck").value;
+const teacherShuffle=()=>$("shuf").checked;
+function saveDeck(){store.set("wf-deck",{text:deckText(),shuf:teacherShuffle()})}
+function preview(){
+  const {qs,errors}=WordFormAuto.parseDeck(deckText());
+  saveDeck();
+  $("tmsg").innerHTML=(qs.length?`<p class="msg okm">Đọc được ${qs.length} câu.</p>`:`<p class="msg err">Chưa có câu hợp lệ nào.</p>`)+
+    (errors.length?`<p class="msg err">${errors.length} dòng cần sửa:</p><ul class="errs">${errors.map(e=>`<li>Dòng ${e.line}: ${esc(e.msg)}<br><code>${esc(e.text)}</code></li>`).join("")}</ul>`:"");
+  $("tlist").innerHTML=qs.map((q,i)=>`<li><div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
+    <div class="r">Đáp án: <strong>${q.a.map(esc).join(" / ")}</strong>${q.t?` · ${TYPE_S[q.t]}`:""}</div>
+    <p class="why" style="margin-top:8px">${esc(q.e)}${q.auto?` <span class="auto">(tự động — muốn sửa, thêm // và lời giải thích của bạn vào cuối dòng)</span>`:""}</p></li>`).join("");
+  return {qs,errors};
+}
+function show(tab){
+  const t=tab==="teach";
+  $("teach").hidden=!t;$("practice").hidden=t;
+  $("tab-t").setAttribute("aria-selected",t);$("tab-p").setAttribute("aria-selected",!t);
+}
+function srcChanged(){const t=$("src").value==="teacher";["lv","tp","ct"].forEach(id=>$(id).disabled=t)}
+async function copy(text,btn){
+  const old=btn.textContent;
+  try{await navigator.clipboard.writeText(text);btn.textContent="Đã sao chép ✓"}
+  catch(e){btn.textContent="Không sao chép được";}
+  setTimeout(()=>btn.textContent=old,1800);
+}
+const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+let canLink=false;try{canLink=/^https?:$/.test(location.protocol)&&window.top===window}catch(e){}
+$("link").hidden=!canLink;
+
+$("tab-p").onclick=()=>show("practice");
+$("tab-t").onclick=()=>show("teach");
+$("prev").onclick=preview;
+$("sample").onclick=()=>{$("deck").value=SAMPLE;preview()};
+$("copy").onclick=e=>copy(deckText(),e.currentTarget);
+$("link").onclick=e=>{const u=new URL(location.href);u.search="?de="+b64e(deckText())+(teacherShuffle()?"&tron=1":"");u.hash="";copy(u.href,e.currentTarget)};
+$("deck").oninput=saveDeck;$("shuf").onchange=saveDeck;
+$("go").onclick=()=>{const {qs}=preview();if(!qs.length)return;$("src").value="teacher";srcChanged();show("practice");newSet()};
+$("src").onchange=()=>{srcChanged();newSet()};
+
+const o=store.get("wf-opts"),d=store.get("wf-deck");
+if(o){$("lv").value=o.lv;$("tp").value=o.tp;$("ct").value=o.ct;if(!$("ct").value)$("ct").value="10";if(o.src)$("src").value=o.src}
+if(d){$("deck").value=d.text||"";$("shuf").checked=!!d.shuf}
+try{const qp=new URLSearchParams(location.search);if(qp.get("de")){$("deck").value=b64d(qp.get("de"));$("shuf").checked=qp.get("tron")==="1";$("src").value="teacher"}}catch(e){}
+srcChanged();
 $("new").onclick=newSet;
 newSet();
 }
