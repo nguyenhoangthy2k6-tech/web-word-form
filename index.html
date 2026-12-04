@@ -62,6 +62,10 @@ button:disabled{opacity:.45;cursor:default}
 .ans strong{color:var(--green);font-size:20px}
 .why{background:color-mix(in srgb,var(--red) 7%,var(--paper));border-left:3px solid var(--red);border-radius:0 10px 10px 0;padding:12px 16px;margin:0}
 .why b{color:var(--red)}
+.why dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px}
+.why dt{font-weight:700;color:var(--red);font-size:14px;padding-top:2px}
+.why dd{margin:0}
+@media(max-width:600px){.why dl{grid-template-columns:minmax(0,1fr);gap:2px}.why dd{margin-bottom:8px}}
 .kbd{font-size:13px;color:var(--mute);margin-top:12px}
 .sum h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px}
 .score{font:clamp(56px,10vw,88px)/1 "Patrick Hand",cursive;color:var(--red);margin:6px 0 8px}
@@ -104,7 +108,8 @@ textarea{width:100%;min-height:240px;font:16px/1.7 ui-monospace,Menlo,Consolas,m
     <h2>Soạn đề của bạn</h2>
     <p>Mỗi dòng là một câu, không cần đánh số. Đặt đáp án trong <code>{{ }}</code> và từ gốc trong <code>( )</code> ở cuối câu:</p>
     <p><code>I am {{beautiful}} (beauty)</code></p>
-    <p class="auto">Không bắt buộc: nhiều đáp án đúng viết <code>{{dissatisfied/unsatisfied}}</code>; muốn tự viết lời giải thích thì thêm sau dấu <code>//</code>. Câu nào không có <code>//</code> thì trang tự viết lời giải thích dựa vào vị trí và hậu tố của từ.</p>
+    <p class="auto">Trang tự viết lời giải thích theo 3 mục: từ loại · bổ nghĩa cho từ nào · vì sao thêm -s/-es/-ed/-ing (mục nào không liên quan sẽ bỏ). Không bắt buộc: nhiều đáp án đúng viết <code>{{dissatisfied/unsatisfied}}</code>; thêm nghĩa tiếng Việt của cụm sau dấu <code>//</code>; thêm ghi chú riêng sau dấu <code>//</code> thứ hai:</p>
+    <p><code>His {{absence}} from class surprised everyone. (absent) // sự vắng mặt của cậu ấy // absent là tính từ</code></p>
     <textarea id="deck" spellcheck="false" aria-label="Danh sách câu hỏi" placeholder="I am {{beautiful}} (beauty)&#10;He drove {{carelessly}} and had an accident. (care)&#10;The {{invention}} of the Internet changed our lives. (invent)"></textarea>
     <label class="chk"><input type="checkbox" id="shuf"> Xáo trộn thứ tự câu khi làm bài</label>
     <div class="acts">
@@ -156,6 +161,10 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 
 let set=[],idx=0,res=[],hinted=false;
 
+function whyHTML(q){
+  const x=q.x||{},rows=[["Từ loại",x.tl],["Bổ nghĩa & nghĩa cụm",x.bn],["Đuôi s/es/ed/ing",x.du],["Ghi chú",x.note]].filter(r=>r[1]);
+  return `<div class="why"><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${q.auto?`<p class="auto" style="margin:6px 0 0">Giải thích tự động</p>`:""}</div>`;
+}
 function start(list){
   set=list;idx=0;res=list.map(()=>null);render();
 }
@@ -215,7 +224,7 @@ function check(skip){
     <p class="mark ${ok?"ok":near?"near":"no"}">${ok?"✓ Chính xác!":near?"✗ Gần đúng — kiểm tra lại chính tả nhé":skip===true?"Đã bỏ qua":"✗ Chưa đúng"}</p>
     ${ok?"":`<p class="ans">${norm(val)?`Bạn viết: <s>${esc(val)}</s> · `:""}Đáp án: <strong>${esc(q.a[0])}</strong>${alt}</p>`}
     <p class="ans">${ok?`<strong>${esc(q.a[0])}</strong> `:""}${q.t?`<span class="tag">${TYPE_S[q.t]}</span>`:""} ${esc(q.m||"")}</p>
-    <p class="why"><b>Giải thích:</b> ${esc(q.e)}${q.auto?` <span class="auto">(tự động)</span>`:""}</p></div>`;
+    ${whyHTML(q)}</div>`;
   progress();
   $("chk").focus();
 }
@@ -234,21 +243,22 @@ function summary(){
     <ol class="list">${set.map((q,i)=>{const r=res[i];return `<li class="${r.ok?"":"no"}">
       <div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
       <div class="r">${r.ok?`✓ <strong>${esc(q.a[0])}</strong>`:`✗ ${norm(r.val)?`<s>${esc(r.val)}</s> → `:"(bỏ qua) → "}<strong>${esc(q.a[0])}</strong>`} ${q.t?` · ${TYPE_S[q.t]}`:""}${q.m?` · ${esc(q.m)}`:""}</div>
-      ${r.ok?"":`<details><summary>Xem giải thích</summary><p class="why">${esc(q.e)}</p></details>`}</li>`}).join("")}</ol>
+      ${r.ok?"":`<details><summary>Xem giải thích</summary>${whyHTML(q)}</details>`}</li>`}).join("")}</ol>
   </section>`;
   if(wrong.length)$("redo").onclick=()=>start(shuffle(wrong.slice()));
   $("again").onclick=newSet;
 }
 
 /* ---------- Giáo viên soạn đề ---------- */
-const SAMPLE=`I am {{beautiful}} (beauty)
-He drove {{carelessly}} and had an accident. (care)
-The {{invention}} of the Internet changed our lives. (invent)
-We were {{disappointed}} with the film. (disappoint)
-Reading can {{enrich}} your vocabulary. (rich)
-She is {{taller}} than her sister. (tall)
-I'm {{dissatisfied/unsatisfied}} with my results. (satisfy)
-His {{absence}} from class surprised everyone. (absent) // Sau tính từ sở hữu “His” cần danh từ. absent (adj) → absence (n).`;
+const SAMPLE=`I am {{beautiful}} (beauty) // tôi xinh đẹp
+He drove {{carelessly}} and had an accident. (care) // anh ấy lái xe bất cẩn
+The {{invention}} of the Internet changed our lives. (invent) // sự phát minh ra Internet
+We were {{disappointed}} with the film. (disappoint) // chúng tôi thất vọng về bộ phim
+The festival attracts thousands of {{visitors}} every year. (visit) // thu hút hàng nghìn du khách
+She is {{taller}} than her sister. (tall) // cô ấy cao hơn chị gái
+I enjoy {{reading}} books. (read) // tôi thích đọc sách
+I'm {{dissatisfied/unsatisfied}} with my results. (satisfy) // không hài lòng với kết quả
+His {{absence}} from class surprised everyone. (absent) // sự vắng mặt của cậu ấy ở lớp // absent là tính từ, absence là danh từ`;
 const deckText=()=>$("deck").value;
 const teacherShuffle=()=>$("shuf").checked;
 function saveDeck(){store.set("wf-deck",{text:deckText(),shuf:teacherShuffle()})}
@@ -259,7 +269,7 @@ function preview(){
     (errors.length?`<p class="msg err">${errors.length} dòng cần sửa:</p><ul class="errs">${errors.map(e=>`<li>Dòng ${e.line}: ${esc(e.msg)}<br><code>${esc(e.text)}</code></li>`).join("")}</ul>`:"");
   $("tlist").innerHTML=qs.map((q,i)=>`<li><div class="s">${i+1}. ${esc(q.s.replace("___","_____"))} <span class="base">${esc(q.w)}</span></div>
     <div class="r">Đáp án: <strong>${q.a.map(esc).join(" / ")}</strong>${q.t?` · ${TYPE_S[q.t]}`:""}</div>
-    <p class="why" style="margin-top:8px">${esc(q.e)}${q.auto?` <span class="auto">(tự động — muốn sửa, thêm // và lời giải thích của bạn vào cuối dòng)</span>`:""}</p></li>`).join("");
+    ${whyHTML(q)}${q.vi?"":`<p class="auto">Chưa có nghĩa tiếng Việt của cụm — thêm sau dấu // ở cuối dòng.</p>`}</li>`).join("");
   return {qs,errors};
 }
 function show(tab){

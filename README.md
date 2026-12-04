@@ -16,12 +16,16 @@ Mở thẻ **Giáo viên soạn đề**, dán danh sách câu hỏi (mỗi dòng
 I am {{beautiful}} (beauty)
 He drove {{carelessly}} and had an accident. (care)
 I'm {{dissatisfied/unsatisfied}} with my results. (satisfy)
-His {{absence}} surprised everyone. (absent) // Sau "His" cần danh từ. absent → absence.
+His {{absence}} surprised everyone. (absent) // sự vắng mặt của cậu ấy // absent là tính từ
 ```
 
 - `{{ }}` chứa đáp án; nhiều đáp án đúng ngăn bằng `/`.
 - `( )` ở cuối câu là từ gốc.
-- Sau `//` là lời giải thích riêng (không bắt buộc). Nếu bỏ trống, trang **tự sinh lời giải thích** dựa vào vị trí chỗ trống (sau to be, sau mạo từ, trước "of", sau động từ khuyết thiếu…) và hậu tố/tiền tố của đáp án.
+- Sau `//` thứ nhất: nghĩa tiếng Việt của cụm (không bắt buộc). Sau `//` thứ hai: ghi chú riêng (không bắt buộc).
+- Trang **tự sinh lời giải thích** theo 3 mục, mục nào không liên quan thì bỏ:
+  1. **Từ loại**: loại từ, cách biến đổi từ gốc, dấu hiệu vị trí (sau to be, sau mạo từ, trước "of"…).
+  2. **Bổ nghĩa & nghĩa cụm**: từ cần điền bổ nghĩa cho từ nào / vai trò trong câu, kèm cụm từ và nghĩa tiếng Việt (lấy từ phần `//`).
+  3. **Đuôi s/es/ed/ing**: vì sao thêm (hoặc không thêm) -s/-es/-ed/-ing (số nhiều, ngôi 3 số ít, quá khứ, bị động, tính từ -ed/-ing, danh động từ…).
 - **Kiểm tra đề** báo dòng nào viết sai định dạng và cho xem trước từng câu kèm lời giải thích.
 - **Giao đề và làm bài** chuyển sang chế độ luyện với đề vừa soạn (giữ nguyên thứ tự, hoặc xáo trộn nếu chọn). Đề được lưu trong trình duyệt.
 - **Sao chép đề** để gửi cho học sinh dán vào; khi trang chạy trên web (ví dụ GitHub Pages) có thêm nút **Sao chép link cho học sinh**: học sinh mở link là vào làm ngay đề đó.
@@ -36,7 +40,9 @@ Sửa `data.js`, mỗi câu là một object:
 
 ```js
 {s:"She is a very ___ student.", w:"CREATE", a:["creative"], t:"adj", l:1, m:"sáng tạo",
- e:"Sau “very” và trước danh từ cần tính từ. create (v) → creative (adj)."}
+ x:{tl:"Tính từ (adj): create (v) → creative (adj).",
+    bn:"Bổ nghĩa cho danh từ “student”. Cụm: a very creative student = một học sinh rất sáng tạo.",
+    du:""}}
 ```
 
-`s` câu có `___`, `w` từ gốc, `a` các đáp án chấp nhận, `t` loại từ (`n`/`adj`/`adv`/`v`), `l` mức độ 1–3, `m` nghĩa, `e` giải thích.
+`s` câu có `___`, `w` từ gốc, `a` các đáp án chấp nhận, `t` loại từ (`n`/`adj`/`adv`/`v`), `l` mức độ 1–3, `m` nghĩa, `x` giải thích theo mục: `tl` từ loại, `bn` bổ nghĩa + nghĩa cụm, `du` vì sao thêm -s/-es/-ed/-ing (để trống nếu không liên quan).
